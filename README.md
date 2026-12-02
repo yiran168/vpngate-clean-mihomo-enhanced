@@ -230,6 +230,9 @@ Cloudflare 默认线路在部分地区可能较慢，可以给 Worker 绑一个�
    - Name：`xxx.xxx.xxx`（与上一步路由里的名字一致，例如 `vpn`）
    - Target：你的优选域名，例如 `cf.877774.xyz`
    - Proxy status：**DNS only（灰云）**
+   > 优选域名（如 `cf.877774.xyz`）**只填在 DNS 的 CNAME 目标里，不需要写进 worker.js**；
+   > JS 里只写你自己的子域名（`ACCEL_HOST`）。
+
 3. **填写加速域名**：打开 `worker.js`，把顶部的 `ACCEL_HOST` 改成这个子域名：
 
    ```js
