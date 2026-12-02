@@ -278,7 +278,7 @@ Cloudflare 默认线路在部分地区可能较慢，可以给 Worker 绑一个�
 
 | 参数 | 取值 | 默认 | 说明 |
 |---|---|---|---|
-| `n` | 1–30 | 8 | 返回节点数量 |
+| `n` | 1–200 | 8 | 返回节点数量（想导出全部可填 200） |
 | `cc` | 两位国家码 | 全球 | 如 `JP`/`KR`/`US` |
 | `proto` | `tcp`/`udp`/`any` | `tcp` | OpenVPN 传输协议，tcp 更稳 |
 | `sort` | `score`/`speed`/`ping`/`clean` | `score` | 排序方式，`clean`=最干净在前 |
