@@ -624,7 +624,7 @@ function pickBest(servers, opts) {
   const ok = [];
   for (const s of servers) {
     if (opts.cc && (s.countryShort || '').toUpperCase() !== opts.cc) continue;
-    if (s.speed && s.speed < opts.minSpeed) continue;
+    if (Number(s.speed || 0) < opts.minSpeed) continue;
     // 纯净度/风险过滤
     const q = s._q;
     if (opts.clean) {
