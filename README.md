@@ -201,6 +201,8 @@ https://你的域名/sub?clean=1&cc=JP&sort=clean
    `IP:端口` 是否能连通。
 4. **客户端日志**：若出现 `unsupported openvpn cipher` / `parse tls-auth key` 之类的错误，
    说明该节点字段不兼容；本版已自动过滤这类节点，更新订阅后应消失。
+5. **已过滤的节点**：`auth SHA-1` 会保留（Mihomo 支持）；CA / 证书缺 END、加密私钥、
+   非法 `key-direction` 会被过滤；`tls-auth` 缺方向时按客户端方向 `1` 输出。
 
 
 ---

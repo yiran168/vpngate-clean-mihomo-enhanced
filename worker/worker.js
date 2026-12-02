@@ -613,9 +613,17 @@ function yamlHeaders(ttl) {
 
 // Mihomo OpenVPN 仅支持这些 cipher/auth；其余取值会让整份配置加载失败
 const MIHOMO_CIPHERS = new Set(['AES-128-GCM', 'AES-192-GCM', 'AES-256-GCM', 'AES-128-CBC', 'AES-192-CBC', 'AES-256-CBC', 'CHACHA20-POLY1305', 'AES-CBC']);
-const MIHOMO_AUTHS = new Set(['MD5', 'SHA1', 'SHA256', 'SHA384', 'SHA512']);
+const MIHOMO_AUTHS = new Set(['MD5', 'SHA1', 'SHA-1', 'SHA256', 'SHA384', 'SHA512']);
 function staticKeyBytes(pem) {
-  const hex = String(pem || '').replace(/-----[^-]*-----/g, '').replace(/[^0-9a-fA-F]/g, '');
+  // 先去掉注释行，避免 "# 2048 bit ..." 里的数字被当成密钥内容
+  const body = String(pem || '')
+    .split(/\r?\n/)
+    .filter((line) => {
+      const t = line.trim();
+      return t && t.charAt(0) !== '#' && t.charAt(0) !== ';';
+    })
+    .join('\n');
+  const hex = body.replace(/-----[^-]*-----/g, '').replace(/[^0-9a-fA-F]/g, '');
   return Math.floor(hex.length / 2);
 }
 
@@ -641,10 +649,12 @@ function pickBest(servers, opts) {
       continue;
     }
     if (!parsed.ca) continue; // mihomo openvpn 必须有 CA
-    if (!/-----BEGIN CERTIFICATE-----/.test(parsed.ca)) continue; // CA 必须是 PEM
+    // 必须是完整 PEM：只有 BEGIN 没有 END 时 mihomo 解析会失败，进而拖垮整份配置
+    if (!/-----BEGIN CERTIFICATE-----[\s\S]*-----END CERTIFICATE-----/.test(parsed.ca)) continue;
     if (!parsed.cert || !parsed.key) continue; // 解析器不采集用户名密码，无证书无法认证
-    if (!/-----BEGIN CERTIFICATE-----/.test(parsed.cert)) continue;
-    if (!/-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----/.test(parsed.key)) continue;
+    if (!/-----BEGIN CERTIFICATE-----[\s\S]*-----END CERTIFICATE-----/.test(parsed.cert)) continue;
+    if (!/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----[\s\S]*-----END (?:RSA |EC )?PRIVATE KEY-----/.test(parsed.key)) continue;
+    if (/-----BEGIN ENCRYPTED PRIVATE KEY-----/.test(parsed.key)) continue; // mihomo 不支持带口令的私钥
     if (parsed.dev === 'tap') continue; // mihomo 只支持 tun
     if (parsed.cipher && !MIHOMO_CIPHERS.has(parsed.cipher.toUpperCase())) continue;
     if (parsed.auth && !MIHOMO_AUTHS.has(parsed.auth.toUpperCase())) continue;
@@ -886,9 +896,9 @@ function proxyYaml(s) {
   } else if (p.tlsAuth) {
     L.push(`    tls-auth: |`);
     L.push(block(p.tlsAuth, 6));
-    if (p.keyDirection != null && p.keyDirection !== '') {
-      L.push(`    key-direction: "${String(p.keyDirection).replace(/[^0-9]/g, '') || '1'}"`);
-    }
+    // tls-auth 客户端必须带方向；只接受 0/1，缺失或非法值按客户端惯例取 1
+    const kd = String(p.keyDirection == null ? '' : p.keyDirection).trim();
+    L.push(`    key-direction: "${kd === '0' ? '0' : '1'}"`);
   }
   if (p.compLzo) L.push(`    comp-lzo: ${/^(yes|no|adaptive)$/i.test(p.compLzo) ? scrub(p.compLzo,10) : 'yes'}`);
   if (p.mtu) L.push(`    mtu: ${scrubNum(p.mtu, 1500)}`);
