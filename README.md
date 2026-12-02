@@ -233,7 +233,7 @@ Cloudflare 默认线路在部分地区可能较慢，可以给 Worker 绑一个�
    > 优选域名（如 `cf.877774.xyz`）**只填在 DNS 的 CNAME 目标里，不需要写进 worker.js**；
    > JS 里只写你自己的子域名（`ACCEL_HOST`）。
 
-3. **填写加速域名**：打开 `worker.js`，把顶部的 `ACCEL_HOST` 改成这个子域名：
+3. **填写加速域名**：打开 `worker.js`，找到顶部 `AUTH_USER` / `AUTH_PASS` 下面的这一行（约第 64 行），把 `ACCEL_HOST` 改成你的子域名：
 
    ```js
    const ACCEL_HOST = 'vpn.example.com'; // 也可用环境变量 ACCEL_HOST 覆盖
