@@ -843,8 +843,9 @@ function proxyYaml(s) {
   L.push(`    type: openvpn`);
   L.push(`    server: ${scrubHost(p.remoteHost || s.ip)}`);
   L.push(`    port: ${scrubNum(p.remotePort, 1194)}`);
-  L.push(`    proto: ${p.proto === 'tcp' ? 'tcp' : 'udp'}`);
-  L.push(`    udp: true`);
+  const isTcp = p.proto === 'tcp';
+  L.push(`    proto: ${isTcp ? 'tcp' : 'udp'}`);
+  L.push(`    udp: ${isTcp ? 'false' : 'true'}`);
   L.push(`    # score=${s.score} ping=${s.ping}ms speed=${(s.speed / 1e6).toFixed(1)}Mbps uptime_min=${Math.round(s.uptime / 60000)} country=${s.countryShort};${qNote}`);
   if (p.cipher) L.push(`    cipher: ${scrub(p.cipher, 40)}`);
   if (p.auth) L.push(`    auth: ${scrub(p.auth, 20)}`);
@@ -864,8 +865,11 @@ function proxyYaml(s) {
     L.push(`    tls-crypt: |`);
     L.push(block(p.tlsCrypt, 6));
   } else if (p.tlsAuth) {
-    L.push(`    tls-crypt: |`);
+    L.push(`    tls-auth: |`);
     L.push(block(p.tlsAuth, 6));
+    if (p.keyDirection != null && p.keyDirection !== '') {
+      L.push(`    key-direction: "${String(p.keyDirection).replace(/[^0-9]/g, '') || '1'}"`);
+    }
   }
   if (p.compLzo) L.push(`    comp-lzo: ${/^(yes|no|adaptive)$/i.test(p.compLzo) ? scrub(p.compLzo,10) : 'yes'}`);
   if (p.mtu) L.push(`    mtu: ${scrubNum(p.mtu, 1500)}`);
