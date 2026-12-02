@@ -36,15 +36,38 @@
 
 ![纯净订阅输出的完整 Mihomo 配置](assets/03-clean-subscription.png)
 
-**④ 首页「订阅与导入」面板：预设一键生成链接、复制 / 一键导入 / 扫码、下载 YAML：**
+**④ 二次元风格登录页：默认凭据可直接登录，部署后改 `worker.js` 顶部两个常量即可换成自己的账号密码：**
 
-![订阅与导入面板](assets/04-subscription-import.png)
+![二次元登录页](assets/08-login-anime.png)
+
+**⑤ 登录后的节点浏览器：右上角新增「订阅链接」与「退出登录」：**
+
+![登录后的节点浏览器](assets/01-enhanced-dashboard.png)
+
+**⑥ 「订阅与导入」面板 · 速度优先：链接自动附带登录后的订阅 key：**
+
+![订阅与导入面板：速度优先](assets/04-sub-panel-speed.png)
+
+**⑦ 「订阅与导入」面板 · 纯净优先·日本：一键切到 `/sub?cc=JP&sort=clean&clean=1`：**
+
+![订阅与导入面板：纯净优先日本](assets/05-sub-panel-clean-jp.png)
+
+**⑧ 二维码扫码导入（Worker 内嵌生成，不依赖外部 API）：**
+
+![二维码导入](assets/06-sub-panel-qr.png)
+
+**⑨ 复制配置文字 / 下载 YAML：直接得到完整 Mihomo 配置：**
+
+![复制与下载配置](assets/07-sub-panel-copied.png)
 
 ---
 
 ## ✨ 特性
 
 ### 相比原项目新增
+- 🔐 **登录保护（粘贴即用）**：二次元风格登录页，凭据写在 `worker.js` 顶部的 `AUTH_USER / AUTH_PASS`
+  （默认 `admin / vpngate2026`，也可用环境变量覆盖），无需 KV / D1 / 任何额外配置；凭据一经部署即固定，没有重置入口。
+  登录后订阅链接自动附带 `key`，客户端没有 Cookie 也能拉取订阅。
 - 🔗 **首页订阅与导入面板**：不再需要复制配置文字。打开首页点「订阅与导入」，即可选择预设、生成订阅链接、
   复制链接、一键导入（`clash://install-config`）、扫码导入，或直接复制完整 Mihomo YAML / 下载 `vpngate-mihomo.yaml`。
 - 🚀 **两个快捷预设**：🚀 速度优先 `/sub`（默认排序，逐节点注释纯净度）与 ⭐ 纯净优先·日本
@@ -159,6 +182,23 @@ https://你的域名/sub?clean=1&cc=JP&sort=clean
 
 ---
 
+## 🔐 登录保护（粘贴即用，无需任何配置）
+
+部署后打开站点会先看到登录页。**默认用户名 `admin`，默认密码 `vpngate2026`**。
+
+```js
+// worker/worker.js 顶部
+const AUTH_USER = 'admin';        // ← 改成你的用户名
+const AUTH_PASS = 'vpngate2026';  // ← 改成你的密码
+```
+
+- 也可以不改代码，用环境变量 `AUTH_USER` / `AUTH_PASS` 覆盖；两者都留空则关闭登录。
+- **没有重置入口**：忘记密码只能改上面的常量（或环境变量）后重新部署；改完后旧会话与旧订阅链接会自动失效。
+- 登录后首页右上角有「退出登录」；订阅面板生成的链接会自动带上 `key`，所以 Mihomo 客户端不需要登录也能拉取订阅。
+- 默认凭据是公开的，**部署后请立即修改**。
+
+---
+
 ## 🔌 订阅参数（`/sub`，别名 `/mihomo` `/clash` `/subscribe`）
 
 | 参数 | 取值 | 默认 | 说明 |
@@ -172,6 +212,7 @@ https://你的域名/sub?clean=1&cc=JP&sort=clean
 | `maxrisk` | 0–100 | 不限 | 风险分上限，如 `maxrisk=30` |
 | `name` | 字符串 | VPNGate | 选择组名称 |
 | `refresh` | `1` | – | 绕过缓存强制重新拉取上游 |
+| `key` | 字符串 | – | 登录保护启用时的订阅密钥；面板生成的链接会自动附带，客户端无需 Cookie |
 
 示例：只要日本、10 个、风险≤30、按纯净度排序：
 ```text
