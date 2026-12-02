@@ -14,6 +14,11 @@
 
 > 本项目衍生自 [RememberOurPromise/OpenVPNGate4Mihomo](https://github.com/RememberOurPromise/OpenVPNGate4Mihomo)（Unlicense / 公共领域），
 > 在其“浏览 + 单节点转换”的基础上新增了 **IP 风险画像、纯净订阅、整份可订阅配置、VPS 自动优选出口** 等能力，详见 [致谢](#-致谢)。
+>
+> **本仓库是 [ZJH233-tech/vpngate-clean-mihomo](https://github.com/ZJH233-tech/vpngate-clean-mihomo) 的订阅导入增强版**：
+> 上游已具备 `/sub` 订阅端点，但首页只能“复制配置段”，没有订阅入口。本仓库在其基础上新增
+> **首页订阅与导入面板、两个快捷预设、一键导入 / 二维码、国旗命名**，让你像
+> [eooce/Cloudflare-proxy](https://github.com/eooce/Cloudflare-proxy) 那样直接用订阅链接导入，不必再复制文字。
 
 ---
 
@@ -31,11 +36,21 @@
 
 ![纯净订阅输出的完整 Mihomo 配置](assets/03-clean-subscription.png)
 
+**④ 首页「订阅与导入」面板：预设一键生成链接、复制 / 一键导入 / 扫码、下载 YAML：**
+
+![订阅与导入面板](assets/04-subscription-import.png)
+
 ---
 
 ## ✨ 特性
 
 ### 相比原项目新增
+- 🔗 **首页订阅与导入面板**：不再需要复制配置文字。打开首页点「订阅与导入」，即可选择预设、生成订阅链接、
+  复制链接、一键导入（`clash://install-config`）、扫码导入，或直接复制完整 Mihomo YAML / 下载 `vpngate-mihomo.yaml`。
+- 🚀 **两个快捷预设**：🚀 速度优先 `/sub`（默认排序，逐节点注释纯净度）与 ⭐ 纯净优先·日本
+  `/sub?clean=1&cc=JP&sort=clean`（只要日本干净住宅 IP，按纯净度排序），点一下即得链接。
+- 🏳️ **国旗命名**：订阅节点统一按「国旗 + 序号 + 国家码 + 纯净度」命名，如 `🇯🇵 01-JP-纯净100`、
+  `🇺🇸 04-US-纯净73`，客户端列表里一眼看出国家与干净程度。
 - 🧼 **IP 纯净度 / 欺诈风险引擎**：对每个节点 IP 综合 `代理标记 / 机房托管 / 移动网络 / ASN&ISP 关键词 / 业务类型` 多信号打分，
   输出 `0–100` 的风险分 `risk` 与纯净分 `clean = 100 - risk`，分 `干净 / 中等 / 高风险` 三档。
 - 🎯 **纯净订阅模式**：`clean=1` 只保留“非已知代理、非机房、clean≥50”的住宅 / 运营商 IP；`maxrisk` 可设风险上限。
@@ -108,6 +123,27 @@ wrangler deploy
 ```
 
 ### 拿到订阅链接（Mihomo / ClashMeta 内核）
+
+**方式一：首页一键获取（推荐，无需手拼 URL）**
+
+打开 Worker 首页 → 右上角「订阅与导入」→ 选预设 → 复制链接 / 一键导入 / 扫码：
+
+| 预设 | 订阅链接 | 说明 |
+|---|---|---|
+| 🚀 速度优先 | `/sub` | 默认排序，逐节点在注释里标注纯净度/风险 |
+| ⭐ 纯净优先·日本 | `/sub?clean=1&cc=JP&sort=clean` | 只要日本、干净住宅 IP、按纯净度排序 |
+| 🌏 全球节点 | `/sub?cc=` | 不限国家 |
+| 🎛️ 自定义 | 面板参数生成器 | 国家 / 数量 / 协议 / 排序自由组合 |
+
+面板内还可以：
+- **复制链接**：复制当前订阅 URL；
+- **一键导入**：通过 `clash://install-config?url=<订阅地址>` 直接拉起 Mihomo Party / Clash Verge Rev 等客户端；
+- **二维码**：手机扫码导入（二维码在 Worker 内生成，不依赖外部 API）；
+- **复制配置文字**：直接得到完整 Mihomo YAML，粘到客户端配置文件里；
+- **下载 YAML**：保存为 `vpngate-mihomo.yaml`。
+
+**方式二：手动拼接订阅地址**
+
 ```text
 # 速度优先（默认，逐节点在注释里标注纯净度/风险）
 https://你的域名/sub
@@ -116,6 +152,10 @@ https://你的域名/sub
 https://你的域名/sub?clean=1&cc=JP&sort=clean
 ```
 把该 URL 作为订阅地址加进 Mihomo 内核客户端（Mihomo Party / Clash Verge Rev / FlClash / NekoBox 等）即可。
+
+> ⚠️ **内核要求**：OpenVPN 出站目前只在 **Mihomo Alpha（Prerelease-Alpha）** 内核中支持，
+> 稳定版 v1.19.x 会报 `unsupport proxy type: openvpn`。请使用
+> [Mihomo Alpha](https://github.com/MetaCubeX/mihomo/releases/tag/Prerelease-Alpha) 或基于 Alpha 的客户端。
 
 ---
 
@@ -164,7 +204,7 @@ https://你的域名/sub?cc=JP&n=10&maxrisk=30&sort=clean
 ```
 .
 ├── worker/
-│   ├── worker.js                 # 单文件 Worker（节点浏览器 + API + 订阅 + 质量引擎）
+│   ├── worker.js                 # 单文件 Worker（节点浏览器 + 订阅导入面板 + API + 订阅 + 质量引擎）
 │   └── wrangler.toml.example
 ├── vps-relay/                    # 可选：VPS 自动优选 + 固定入口转换层
 │   ├── bestip_refresh.py/.sh     # 日本槽纯净优选器（Worker 优先，官方 CSV 兜底）
@@ -193,14 +233,18 @@ https://你的域名/sub?cc=JP&n=10&maxrisk=30&sort=clean
 
 ## 🙏 致谢
 
-- **[RememberOurPromise/OpenVPNGate4Mihomo](https://github.com/RememberOurPromise/OpenVPNGate4Mihomo)** —— 本项目的起点。
+- **[ZJH233-tech/vpngate-clean-mihomo](https://github.com/ZJH233-tech/vpngate-clean-mihomo)** —— 本仓库的上游。
+  其 IP 纯净度 / 风险引擎、纯净订阅、整份可订阅配置、VPS 转换层等核心能力构成了本项目的基础；
+  本仓库在其之上增加了首页订阅与导入面板、两个快捷预设与国旗命名。
+- **[RememberOurPromise/OpenVPNGate4Mihomo](https://github.com/RememberOurPromise/OpenVPNGate4Mihomo)** —— 上游项目的起点。
   其 Worker 抓取解析、OpenVPN→Mihomo 字段映射思路与节点浏览器前端在本项目中被沿用与扩展（原项目采用 The Unlicense / 公共领域）。
 - **[VPN Gate Academic Experiment](https://www.vpngate.net)**，日本筑波大学（University of Tsukuba）的公益公共 VPN 学术项目，由全球志愿者提供节点。
 - **[Mihomo（Clash.Meta）](https://github.com/MetaCubeX/mihomo)** 及其 [OpenVPN 配置文档](https://wiki.metacubex.one/config/proxies/openvpn/)。
 - IP 画像数据来自 [ip-api.com](https://ip-api.com)。
 
 ## 👥 Authors
-本项目由 [**@ZJH233-tech**](https://github.com/ZJH233-tech) 与 **Doubao AI** 共同设计、开发与调试完成。
+- 上游核心能力由 [**@ZJH233-tech**](https://github.com/ZJH233-tech) 与 **Doubao AI** 共同设计、开发与调试完成。
+- 订阅导入面板、快捷预设、国旗命名与本次文档增强由 [**@yiran168**](https://github.com/yiran168) 完成。
 
 ## ⚠️ 免责声明
 - VPN Gate 是大学学术实验项目，公共节点由第三方志愿者提供，**可用性、速度、纯净度随时波动**，请自行承担使用风险。
