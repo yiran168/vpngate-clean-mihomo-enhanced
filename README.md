@@ -74,6 +74,8 @@
 - 🔐 **登录保护（粘贴即用）**：二次元风格登录页，凭据写在 `worker.js` 顶部的 `AUTH_USER / AUTH_PASS`
   （默认 `admin / vpngate2026`，也可用环境变量覆盖），无需 KV / D1 / 任何额外配置；凭据一经部署即固定，没有重置入口。
   登录后订阅链接自动附带 `key`，客户端没有 Cookie 也能拉取订阅。
+- ⚡ **优选域名加速（可选）**：给 Worker 绑定走优选域名的子域名后，网页一键切换订阅链接的域名，
+  二维码 / 一键导入 / 复制配置同步生效，配置见下文「优选域名加速」。
 - 🔗 **首页订阅与导入面板**：不再需要复制配置文字。打开首页点「订阅与导入」，即可选择预设、生成订阅链接、
   复制链接、一键导入（`clash://install-config`）、扫码导入，或直接复制完整 Mihomo YAML / 下载 `vpngate-mihomo.yaml`。
 - 🚀 **快捷预设**：🚀 速度优先 `/sub`（默认排序，逐节点注释纯净度）、⭐ 纯净优先
@@ -206,6 +208,39 @@ const AUTH_PASS = 'vpngate2026';  // ← 改成你的密码
 - 默认凭据是公开的，**部署后请立即修改**。
 
 ---
+
+## ⚡ 优选域名加速（可选）
+
+Cloudflare 默认线路在部分地区可能较慢，可以给 Worker 绑一个走「优选域名」的子域名，并在网页上一键切换。
+开关只改变**订阅链接使用的域名**（二维码、一键导入、复制配置同步生效），不影响你打开管理页的域名。
+
+![优选域名加速开关](assets/10-sub-panel-accel.png)
+
+**配置步骤（一次性，约 2 分钟）**
+
+1. **添加路由**：Cloudflare Dashboard → Workers & Pages → 你的 Worker → **Settings → Domains & Routes** → **Add → Route**，
+   路由填写 `xxx.xxx.xxx/*`（例如 `vpn.example.com/*`），点击 **Add**。
+2. **添加 CNAME**：回到该域名的 **DNS → Records**，添加一条记录：
+   - Type：`CNAME`
+   - Name：`xxx.xxx.xxx`（与上一步路由里的名字一致，例如 `vpn`）
+   - Target：你的优选域名，例如 `cf.877774.xyz`
+   - Proxy status：**DNS only（灰云）**
+3. **填写加速域名**：打开 `worker.js`，把顶部的 `ACCEL_HOST` 改成这个子域名：
+
+   ```js
+   const ACCEL_HOST = 'vpn.example.com'; // 也可用环境变量 ACCEL_HOST 覆盖
+   ```
+
+   保存后重新部署。
+4. **打开开关**：访问网页 → **订阅链接** → 打开 **优选域名加速**，生成的订阅链接会变成
+   `https://vpn.example.com/sub?...`。
+
+**说明**
+
+- 优选域名只决定「连到哪个 Cloudflare IP」，Host / SNI 仍是你的子域名，证书不受影响。
+- 优选域名失效时，只需把 CNAME 目标换成新的优选域名，代码不用改。
+- 若「路由」方式在你的账号下未生效，可改用 **Add Custom Domain** 绑定同一个子域名，再按第 2 步修改 DNS 记录。
+- 想让管理页本身也走优选，把访问管理页的域名同样 CNAME 到优选域名即可。
 
 ## 🔌 订阅参数（`/sub`，别名 `/mihomo` `/clash` `/subscribe`）
 
