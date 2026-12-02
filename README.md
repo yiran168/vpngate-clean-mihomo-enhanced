@@ -189,6 +189,20 @@ https://你的域名/sub?clean=1&cc=JP&sort=clean
 > 稳定版 v1.19.x 会报 `unsupport proxy type: openvpn`。请使用
 > [Mihomo Alpha](https://github.com/MetaCubeX/mihomo/releases/tag/Prerelease-Alpha) 或基于 Alpha 的客户端。
 
+#### 导入后全部节点超时？
+
+按顺序排查：
+
+1. **内核版本**：客户端必须使用 Mihomo Alpha；稳定版会报 `unsupport proxy type: openvpn`。
+2. **订阅是否真的更新**：`*.workers.dev` 在中国大陆会被 SNI 阻断，客户端可能一直用旧配置。
+   请给 Worker 绑定自定义域名，或在客户端里手动更新订阅后确认生成时间已变化。
+3. **节点本身可达性**：VPNGate 是公共节点，国内网络对 TCP 443/1194 的封锁很常见。
+   把订阅里的 `proto=tcp` 改成 `proto=udp` 或 `proto=any` 再试，或直接测试单个节点的
+   `IP:端口` 是否能连通。
+4. **客户端日志**：若出现 `unsupported openvpn cipher` / `parse tls-auth key` 之类的错误，
+   说明该节点字段不兼容；本版已自动过滤这类节点，更新订阅后应消失。
+
+
 ---
 
 ## 🔐 登录保护（粘贴即用，无需任何配置）
